@@ -1,0 +1,359 @@
+<script>
+  // Writes one listing deliverable from RENDER_DATA: the item is the 16:9 film
+  // or the 9:16 teaser the plan step chose, with shots in source time, room
+  // labels and callouts. The brand kit below stands in for a brokerage's own.
+  (function () {
+    var BRAND = {
+      name: "Northlight Realty",
+      cta: "Schedule a private showing",
+      contact: "Contact your Northlight Realty agent",
+    };
+    var NAVY = "#0f1a2a";
+    var BRASS = "#c9a66b";
+    var IVORY = "#f5f0e6";
+
+    var data = window.RENDER_DATA || {};
+    var item = data.item || {};
+    var source = data.source || {};
+    var vertical = item.format === "9:16";
+    var W = vertical ? 1080 : 1920;
+    var H = vertical ? 1920 : 1080;
+    var srcW = source.width || 1920;
+    var srcH = source.height || 1080;
+    var srcEnd = source.duration_ms || Infinity;
+    var FADE = vertical ? 500 : 700;
+    // Film footage plays slowed, so each shot's screen time is 1.2 times its
+    // source length; the teaser plays in real time.
+    var RATE = vertical ? 1 : 1 / 1.2;
+    var OPEN = vertical ? 0 : 4500;
+    var CLOSE = vertical ? { min: 2600, target: 3200, max: 5000 } : { min: 4000, target: 5000, max: 7500 };
+    var MAX_EXTEND = 600;
+    var MIN_SHOT = vertical ? 1800 : 2800;
+    // Detected cuts can land a few frames after the true cut, so shots keep
+    // further from the cut on their outgoing side.
+    var EDGE_IN = 120;
+    var EDGE_OUT = 200;
+
+    var escape = function (text) {
+      return String(text == null ? "" : text).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    };
+    var clamp = function (value, low, high) {
+      return Math.min(high, Math.max(low, value));
+    };
+    var clean = function (text, limit) {
+      var value = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      return value.length > limit ? "" : value;
+    };
+    // Footage cannot tell hardwood from laminate, stone from engineered
+    // quartz or stainless steel from other metal, so a callout naming what a
+    // feature is made of or finished in is left out.
+    var MATERIAL =
+      /\b(hard)?wood(en)?\b|\b(oak|maple|walnut|cherry|hickory|mahogany|pine|teak|cedar|bamboo|stone|granite|marble|quartz|quartzite|soapstone|limestone|travertine|slate|onyx|porcelain|ceramic|laminate|vinyl|stainless|steel|chrome|nickel|brass|bronze|copper|iron)\b/i;
+
+    // The upload joins several clips; a shot stays inside the clip its middle
+    // falls in, clear of the cut frames, so no shot shows a jump.
+    var cuts = ((((data.steps || {}).cuts || {}).annotations) || [])
+      .filter(function (annotation) {
+        return annotation && annotation.kind === "scene.cut";
+      })
+      .map(function (annotation) {
+        return Math.round(annotation.start_ms);
+      })
+      .sort(function (a, b) {
+        return a - b;
+      });
+    var clipOf = function (time) {
+      var start = 0;
+      var end = srcEnd;
+      cuts.forEach(function (cut) {
+        if (cut <= time) start = cut;
+        else if (cut < end) end = cut;
+      });
+      return { start: start === 0 ? 0 : start + EDGE_IN, end: end === srcEnd ? srcEnd : end - EDGE_OUT };
+    };
+
+    var shots = (Array.isArray(item.shots) ? item.shots : [])
+      .map(function (shot) {
+        var start = Math.round(Number(shot.start_ms));
+        var end = Math.round(Number(shot.end_ms));
+        if (!(end > start)) return null;
+        var clip = clipOf((start + end) / 2);
+        start = Math.max(start, clip.start);
+        end = Math.min(end, clip.end);
+        return {
+          start: start,
+          end: end,
+          clip: clip,
+          room: clean(shot.room, 28),
+          callouts: (Array.isArray(shot.callouts) ? shot.callouts : [])
+            .map(function (callout) {
+              var text = clean(callout, vertical ? 26 : 32);
+              return MATERIAL.test(text) ? "" : text;
+            })
+            .filter(Boolean)
+            .slice(0, 2),
+          x0: clamp(Number(shot.focus_x_start == null ? 0.5 : shot.focus_x_start), 0, 1),
+          x1: clamp(Number(shot.focus_x_end == null ? (shot.focus_x_start == null ? 0.5 : shot.focus_x_start) : shot.focus_x_end), 0, 1),
+        };
+      })
+      .filter(function (shot) {
+        return shot && shot.end - shot.start >= 1200;
+      });
+
+    // The render lasts the item's duration_ms. The close card absorbs the
+    // difference from the shots' own length; beyond its range shots are
+    // trimmed at their ends, or extended a little within their clips, since
+    // footage the plan left out may be unusable. Lengths are screen time.
+    var length = function (shot) {
+      return Math.round((shot.end - shot.start) / RATE);
+    };
+    var shotTotal = function () {
+      return shots.reduce(function (sum, shot) {
+        return sum + length(shot);
+      }, 0);
+    };
+    var overlaps = FADE * (shots.length + (OPEN ? 1 : 0));
+    var natural = OPEN + shotTotal() + CLOSE.target - overlaps;
+    var total = Math.round(Number(item.duration_ms));
+    if (!(total >= 6000 && total <= 180000)) total = natural;
+    var close = total - OPEN - shotTotal() + overlaps;
+    if (close < CLOSE.min) {
+      var deficit = CLOSE.min - close;
+      var spare = shots.reduce(function (sum, shot) {
+        return sum + Math.max(0, length(shot) - MIN_SHOT);
+      }, 0);
+      shots.forEach(function (shot) {
+        var room = Math.max(0, length(shot) - MIN_SHOT);
+        if (spare > 0) shot.end -= Math.round(((deficit * room) / spare) * RATE);
+      });
+      shots.forEach(function (shot) {
+        if (length(shot) < MIN_SHOT) shot.end = shot.start + Math.min(Math.round(MIN_SHOT * RATE), shot.clip.end - shot.start);
+      });
+      close = total - OPEN - shotTotal() + overlaps;
+    } else if (close > CLOSE.max) {
+      var surplus = close - CLOSE.max;
+      shots.forEach(function (shot) {
+        var later = Math.max(0, Math.min(Math.round(surplus * RATE), MAX_EXTEND, shot.clip.end - shot.end));
+        shot.end += later;
+        surplus -= Math.round(later / RATE);
+      });
+      close = total - OPEN - shotTotal() + overlaps;
+    }
+    close = Math.max(close, Math.min(CLOSE.min, 1500));
+
+    var rooms = [];
+    shots.forEach(function (shot) {
+      if (shot.room && rooms.indexOf(shot.room) < 0) rooms.push(shot.room);
+    });
+    var pad = function (number) {
+      return (number < 10 ? "0" : "") + number;
+    };
+
+    var star = function (size) {
+      return (
+        '<svg class="star" width="' + size + '" height="' + size + '" viewBox="-50 -50 100 100">' +
+        '<path d="M0,-48 L8,-8 L48,0 L8,8 L0,48 L-8,8 L-48,0 L-8,-8 Z" fill="' + BRASS + '"/>' +
+        '<circle r="30" fill="none" stroke="' + BRASS + '" stroke-width="2" opacity="0.6"/></svg>'
+      );
+    };
+    var wordmark = function (className, size) {
+      return '<div class="' + className + '">' + star(size) + "<span>" + escape(BRAND.name) + "</span></div>";
+    };
+
+    var headline = clean(item.headline, 64);
+    var keyframes = [];
+    var media = function (from, to, style) {
+      return (
+        '<ef-video file-id="' + escape(source.file_id) + '" sourcein="' + from + 'ms" sourceout="' + to + 'ms"' +
+        (RATE === 1 ? "" : ' playback-rate="' + RATE.toFixed(4) + '"') + ' mute style="' + style + '"></ef-video>'
+      );
+    };
+    // A shot's footage: full frame with a slow push-in, or for the teaser a
+    // 9:16 window that drifts from focus_x_start to focus_x_end. `at` places
+    // a card's still on the same geometry as the shot's first or last frame.
+    var picture = function (shot, from, to, duration, at, name) {
+      if (vertical) {
+        var scale = (H / srcH) * 1.04;
+        var vw = srcW * scale;
+        var vh = srcH * scale;
+        var left0 = clamp(W / 2 - shot.x0 * vw, W - vw, 0);
+        var left1 = clamp(W / 2 - shot.x1 * vw, W - vw, 0);
+        var limit = 140 * (length(shot) / 1000);
+        left1 = clamp(left1, left0 - limit, left0 + limit);
+        var top = Math.round((H - vh) / 2);
+        var place = function (left) {
+          return "transform:translate(" + Math.round(left) + "px," + top + "px)";
+        };
+        var motion;
+        if (at === "first") motion = place(left0);
+        else if (at === "last") motion = place(left1);
+        else {
+          keyframes.push("@keyframes " + name + "{0%{" + place(left0) + "}100%{" + place(left1) + "}}");
+          motion = "animation:" + name + " " + duration + "ms linear 0ms 1 normal both";
+        }
+        return (
+          '<div class="frame" style="width:' + Math.round(vw) + "px;height:" + Math.round(vh) + "px;" + motion + '">' +
+          media(from, to, "position:absolute;left:0;top:0;width:" + Math.round(vw) + "px;height:" + Math.round(vh) + "px") +
+          "</div>"
+        );
+      }
+      var push = at === "first" ? "pushout" : at === "last" ? "pushon" : "push";
+      return (
+        '<div class="frame" style="width:' + W + "px;height:" + H + "px;animation:" + push + " " + duration +
+        'ms linear 0ms 1 normal both">' +
+        media(from, to, "position:absolute;left:0;top:0;width:" + W + "px;height:" + H + "px") +
+        "</div>"
+      );
+    };
+
+    // The open card holds the hero shot's first frame out of focus, so the
+    // shot that fades in over it reads as a focus pull into the first room.
+    var first = shots[0];
+    var openCard =
+      OPEN && first
+        ? '<ef-timegroup mode="fixed" duration="' + OPEN + 'ms" class="card">' +
+          '<div class="soft">' + picture(first, first.start, first.start + Math.round(100 * RATE), OPEN, "first") + "</div>" +
+          '<div class="scrim"></div>' +
+          '<div class="card-inner">' +
+          '<div class="rise" style="animation-delay:0ms">' + star(84) + "</div>" +
+          '<div class="brand rise" style="animation-delay:250ms">' + escape(BRAND.name) + "</div>" +
+          '<div class="rule grow" style="animation-delay:550ms"></div>' +
+          (headline ? '<div class="headline rise" style="animation-delay:800ms">' + escape(headline) + "</div>" : "") +
+          "</div></ef-timegroup>"
+        : "";
+
+    var shotHtml = shots.map(function (shot, index) {
+      var duration = length(shot);
+      var number = rooms.indexOf(shot.room) + 1;
+      // Labels leave before the next crossfade; on a short shot they enter
+      // during the incoming crossfade and leave closer to the next one, and
+      // after the open card they wait until its headline has faded. A
+      // callout that would be on screen for less than READ ms is left out,
+      // and the teaser's opening shot carries only the brand and headline.
+      var brief = duration < 4500;
+      var enter = index === 0 && OPEN ? FADE + 150 : brief ? 0 : 250;
+      var leaveAt = Math.max(1600, duration - FADE - (brief ? 250 : 450));
+      var leave = "animation:leave 350ms ease-in " + leaveAt + "ms 1 normal both";
+      var READ = 1800;
+      var calloutAt = function (position) {
+        return enter + 450 + position * 300;
+      };
+      var callouts = shot.callouts.filter(function (callout, position) {
+        return position === 0 || leaveAt - calloutAt(position) >= READ;
+      });
+      var hooked = vertical && index === 0 && headline;
+      var label =
+        shot.room && !hooked
+          ? '<div class="lower" style="' + leave + '">' +
+            (vertical ? "" : '<div class="index rise" style="animation-delay:' + enter + 'ms"><i></i>' + pad(number) + " / " + pad(rooms.length) + "</div>") +
+            '<div class="room rise" style="animation-delay:' + (enter + 150) + 'ms">' + escape(shot.room) + "</div>" +
+            (callouts.length
+              ? '<div class="callouts">' +
+                callouts
+                  .map(function (callout, position) {
+                    return '<span class="rise" style="animation-delay:' + calloutAt(position) + 'ms">' + escape(callout) + "</span>";
+                  })
+                  .join("") +
+                "</div>"
+              : "") +
+            "</div>"
+          : "";
+      var hook = hooked
+        ? '<div class="hook" style="' + leave + '">' + wordmark("mark rise", 38) + '<div class="hook-title rise" style="animation-delay:200ms">' + escape(headline) + "</div></div>"
+        : "";
+      var fade = index > 0 || OPEN ? "animation:fadein " + FADE + "ms linear 0ms 1 normal both" : "";
+      return (
+        '<ef-timegroup mode="fixed" duration="' + duration + 'ms" class="shot" style="' + fade + '">' +
+        picture(shot, shot.start, shot.end, duration, null, "pan" + index) +
+        '<div class="shade"></div>' +
+        (vertical ? "" : '<div class="bug">' + star(30) + "<span>" + escape(BRAND.name) + "</span></div>") +
+        hook +
+        label +
+        "</ef-timegroup>"
+      );
+    });
+
+    // The close card plays the last shot's tail in step with it through the
+    // crossfade, holds its last frame and softens it behind the brand.
+    var last = shots[shots.length - 1];
+    var closeCard =
+      '<ef-timegroup mode="fixed" duration="' + Math.round(close) + 'ms" class="card" style="animation:fadein ' + FADE +
+      'ms linear 0ms 1 normal both">' +
+      (last
+        ? '<div class="soften" style="animation:soften 900ms ease-in-out ' + FADE + 'ms 1 normal both">' +
+          picture(last, Math.max(last.start, last.end - Math.round(FADE * RATE)), last.end, close, "last") +
+          "</div>" +
+          '<div class="scrim" style="animation:scrim 900ms ease-in-out ' + FADE + 'ms 1 normal both"></div>'
+        : "") +
+      '<div class="card-inner">' +
+      '<div class="rise" style="animation-delay:' + (FADE + 300) + 'ms">' + star(vertical ? 96 : 84) + "</div>" +
+      '<div class="brand rise" style="animation-delay:' + (FADE + 550) + 'ms">' + escape(BRAND.name) + "</div>" +
+      '<div class="rule grow" style="animation-delay:' + (FADE + 800) + 'ms"></div>' +
+      '<div class="cta rise" style="animation-delay:' + (FADE + 1050) + 'ms">' + escape(BRAND.cta) + "</div>" +
+      '<div class="site rise" style="animation-delay:' + (FADE + 1300) + 'ms">' + escape(BRAND.contact) + "</div>" +
+      "</div></ef-timegroup>";
+
+    var u = vertical ? 1.12 : 1;
+    var px = function (value) {
+      return Math.round(value * u) + "px";
+    };
+    document.write(
+      "<style>" +
+        ".root{position:relative;display:block;width:" + W + "px;height:" + H + "px;overflow:hidden;background:" + NAVY +
+        ";font-family:'Noto Sans','DejaVu Sans',Arial,sans-serif;color:" + IVORY + "}" +
+        ".layer,.shot,.card{position:absolute;left:0;top:0;width:" + W + "px;height:" + H + "px;overflow:hidden}" +
+        ".card{background:" + NAVY + "}" +
+        ".card-inner{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 " +
+        px(vertical ? 90 : 160) + "}" +
+        ".brand{margin-top:" + px(26) + ";font-size:" + px(30) + ";font-weight:700;letter-spacing:0.34em;text-transform:uppercase;color:" + IVORY + "}" +
+        ".rule{margin:" + px(30) + " 0 " + px(34) + ";width:" + px(140) + ";height:2px;background:" + BRASS + ";transform-origin:50% 50%}" +
+        ".headline{font-size:" + px(vertical ? 66 : 70) + ";line-height:1.15;font-weight:700;letter-spacing:-0.01em;max-width:" + px(1400) + "}" +
+        ".cta{font-size:" + px(vertical ? 60 : 58) + ";line-height:1.15;font-weight:700}" +
+        ".site{margin-top:" + px(22) + ";font-size:" + px(28) + ";letter-spacing:0.06em;color:" + BRASS + "}" +
+        ".frame{position:absolute;left:0;top:0;transform-origin:50% 50%}" +
+        ".soft{position:absolute;inset:0;filter:blur(18px) brightness(0.75)}" +
+        ".soften{position:absolute;inset:0}" +
+        ".scrim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(15,26,42,0.55) 0%,rgba(15,26,42,0.82) 75%)}" +
+        ".shade{position:absolute;inset:0;background:" +
+        (vertical
+          ? "linear-gradient(180deg,rgba(8,12,20,0.62) 0%,rgba(8,12,20,0) 28%,rgba(8,12,20,0) 52%,rgba(8,12,20,0.66) 82%,rgba(8,12,20,0.4) 100%)"
+          : "linear-gradient(0deg,rgba(8,12,20,0.7) 0%,rgba(8,12,20,0.35) 26%,rgba(8,12,20,0) 46%),radial-gradient(ellipse 34% 26% at 92% 0%,rgba(8,12,20,0.5) 0%,rgba(8,12,20,0) 100%)") +
+        "}" +
+        ".bug{position:absolute;right:64px;top:52px;display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;letter-spacing:0.3em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.7),0 2px 14px rgba(0,0,0,0.5)}" +
+        ".lower{isolation:isolate;position:absolute;left:" + px(vertical ? 76 : 120) + ";right:" + px(vertical ? 76 : 120) + ";" +
+        (vertical ? "top:1250px" : "bottom:110px") + ";text-shadow:0 2px 18px rgba(0,0,0,0.38)}" +
+        ".index{display:flex;align-items:center;gap:" + px(16) + ";font-size:" + px(22) + ";font-weight:700;letter-spacing:0.28em;color:" + BRASS + "}" +
+        ".index i{display:block;width:" + px(48) + ";height:2px;background:" + BRASS + "}" +
+        ".room{margin-top:" + px(12) + ";font-size:" + px(vertical ? 64 : 62) + ";line-height:1.08;font-weight:700;letter-spacing:0.01em}" +
+        ".callouts{margin-top:" + px(16) + ";display:flex;flex-direction:" + (vertical ? "column" : "row") + ";gap:" + px(vertical ? 10 : 34) + "}" +
+        ".callouts span{display:block;font-size:" + px(vertical ? 34 : 32) + ";line-height:1.2;color:" + IVORY + "}" +
+        ".callouts span:before{content:'';display:inline-block;width:" + px(9) + ";height:" + px(9) + ";margin:0 " + px(14) + " " + px(5) +
+        " 0;border-radius:50%;background:" + BRASS + "}" +
+        ".hook{isolation:isolate;position:absolute;left:" + px(76) + ";right:" + px(76) + ";top:150px}" +
+        ".mark{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:700;letter-spacing:0.3em;text-transform:uppercase}" +
+        ".hook-title{margin-top:" + px(30) + ";font-size:" + px(66) + ";line-height:1.12;font-weight:700;text-shadow:0 3px 22px rgba(0,0,0,0.42)}" +
+        ".rise{animation:rise 700ms cubic-bezier(.2,.7,.2,1) 0ms 1 normal both}" +
+        ".grow{animation:grow 700ms cubic-bezier(.2,.7,.2,1) 0ms 1 normal both}" +
+        "@keyframes rise{0%{opacity:0;transform:translateY(" + px(22) + ")}100%{opacity:1;transform:translateY(0)}}" +
+        "@keyframes grow{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}" +
+        "@keyframes fadein{0%{opacity:0}100%{opacity:1}}" +
+        "@keyframes leave{0%{opacity:1}100%{opacity:0}}" +
+        "@keyframes push{0%{transform:scale(1)}100%{transform:scale(1.045)}}" +
+        "@keyframes pushout{0%{transform:scale(1.06)}100%{transform:scale(1)}}" +
+        "@keyframes pushon{0%{transform:scale(1.045)}100%{transform:scale(1.08)}}" +
+        "@keyframes soften{0%{filter:blur(0px) brightness(1)}100%{filter:blur(18px) brightness(0.75)}}" +
+        "@keyframes scrim{0%{opacity:0}100%{opacity:1}}" +
+        keyframes.join("") +
+        "</style>" +
+        '<ef-timegroup mode="fixed" duration="' + Math.round(total) + 'ms" class="root">' +
+        '<ef-timegroup mode="sequence" overlap="' + FADE + 'ms" class="layer">' +
+        openCard +
+        shotHtml.join("") +
+        closeCard +
+        "</ef-timegroup>" +
+        "</ef-timegroup>"
+    );
+  })();
+</script>

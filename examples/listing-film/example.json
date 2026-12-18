@@ -1,0 +1,17 @@
+{
+  "name": "example-listing-film",
+  "items": [],
+  "review": "approve",
+  "max_in_flight": 1,
+  "walkthrough": {
+    "id": "curtis-adams-house-walkthrough",
+    "title": "Curtis Adams house: four walkthrough clips joined in upload order",
+    "filename": "house-walkthrough.mp4",
+    "clips": [
+      "pexels-video-3773486",
+      "pexels-video-3773487",
+      "pexels-video-3773488",
+      "pexels-video-3773489"
+    ]
+  }
+}

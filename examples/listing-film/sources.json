@@ -1,0 +1,95 @@
+{
+  "use_case": "listing-film",
+  "title": "Real-estate listing film and vertical teaser",
+  "notes": "Four Curtis Adams walkthrough clips of one house (labels.house), copied from room-views/sources.json. start.mjs joins them, in this order, into one walkthrough upload, because a pipeline run processes one input file and only an llm step that sees every room can choose and order them.",
+  "items": [
+    {
+      "id": "pexels-video-3773486",
+      "title": "Interior Design Of A Modern House",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/interior-design-of-a-modern-house-3773486/",
+      "download_url": "https://videos.pexels.com/video-files/3773486/3773486-hd_1920_1080_30fps.mp4",
+      "licence": { "id": "Pexels-License", "url": "https://www.pexels.com/license/" },
+      "licence_evidence_url": "https://www.pexels.com/video/interior-design-of-a-modern-house-3773486/",
+      "attribution": "Video by Curtis Adams from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "4afb1e2ebef836c90d098443c309eff0a58b713bf4b27ae7eb93eaa3141f6d1a",
+      "bytes": 6403753,
+      "duration_ms": 9908,
+      "width": 1920,
+      "height": 1080,
+      "labels": { "rooms": ["kitchen", "living area"], "house": "curtis-adams-2020-02-20" }
+    },
+    {
+      "id": "pexels-video-3773487",
+      "title": "Tracking Shot of a Living Room",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/tracking-shot-of-a-living-room-3773487/",
+      "download_url": "https://videos.pexels.com/video-files/3773487/3773487-hd_1920_1080_30fps.mp4",
+      "licence": { "id": "Pexels-License", "url": "https://www.pexels.com/license/" },
+      "licence_evidence_url": "https://www.pexels.com/video/tracking-shot-of-a-living-room-3773487/",
+      "attribution": "Video by Curtis Adams from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "5accfc29a89bc450179ec05378f4048db0e8beeef9b303fa913474a05922293d",
+      "bytes": 3601186,
+      "duration_ms": 5760,
+      "width": 1920,
+      "height": 1080,
+      "labels": { "rooms": ["living room"], "house": "curtis-adams-2020-02-20" }
+    },
+    {
+      "id": "pexels-video-3773488",
+      "title": "Interior Design Of A Modern Home Kitchen",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/interior-design-of-a-modern-home-kitchen-3773488/",
+      "download_url": "https://videos.pexels.com/video-files/3773488/3773488-hd_1920_1080_30fps.mp4",
+      "licence": { "id": "Pexels-License", "url": "https://www.pexels.com/license/" },
+      "licence_evidence_url": "https://www.pexels.com/video/interior-design-of-a-modern-home-kitchen-3773488/",
+      "attribution": "Video by Curtis Adams from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "917506c40bb68ae830de9ee6cedaf67ec5900e7cc0e2c372c7f1d14b88da1500",
+      "bytes": 4448963,
+      "duration_ms": 6975,
+      "width": 1920,
+      "height": 1080,
+      "labels": { "rooms": ["kitchen"], "house": "curtis-adams-2020-02-20" }
+    },
+    {
+      "id": "pexels-video-3773489",
+      "title": "Tracking Shot of a Bedroom",
+      "kind": "video",
+      "page_url": "https://www.pexels.com/video/tracking-shot-of-a-bedroom-3773489/",
+      "download_url": "https://videos.pexels.com/video-files/3773489/3773489-hd_1920_1080_30fps.mp4",
+      "licence": { "id": "Pexels-License", "url": "https://www.pexels.com/license/" },
+      "licence_evidence_url": "https://www.pexels.com/video/tracking-shot-of-a-bedroom-3773489/",
+      "attribution": "Video by Curtis Adams from Pexels",
+      "notices": [
+        "Pexels License: free to use and modify, including commercially; attribution is not required and is given as a courtesy.",
+        "Do not sell or redistribute the unaltered file, including on stock, wallpaper or media platforms: publish rendered outputs only, never this source file.",
+        "Identifiable people must not appear in a bad light or offensive way, and outputs must not imply that people or brands shown endorse Editframe.",
+        "Do not use the footage as part of a trademark, design mark, trade name, business name or service mark; logos and trademarks visible in frame are not licensed."
+      ],
+      "sha256": "c7846e0f9f8f05f825f8bf79239370c1844fcec11fb5e85ca5fc895aa3f51a35",
+      "bytes": 3872475,
+      "duration_ms": 6072,
+      "width": 1920,
+      "height": 1080,
+      "labels": { "rooms": ["bedroom"], "house": "curtis-adams-2020-02-20" }
+    }
+  ]
+}
